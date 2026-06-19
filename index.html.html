@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Penguin Gram</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <style>
+        :root {
+            --bg: #000;
+            --surface: #121212;
+            --text: #fafafa;
+            --text-muted: #a8a8a8;
+            --primary: #0095f6;
+            --danger: #ed4956;
+            --border: #262626;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; overflow-x: hidden; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; padding-bottom: 60px; }
+        
+        /* Top Header */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
+        .logo { font-size: 24px; font-weight: 800; font-family: 'Billabong', 'Comic Sans MS', cursive; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Bottom Nav */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: var(--bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 1000; max-width: 100vw; }
+        .nav-icon { background: none; border: none; cursor: pointer; padding: 10px; display: flex; align-items: center; justify-content: center; }
+        .nav-icon svg { width: 26px; height: 26px; fill: var(--text); stroke: var(--text); }
+        .nav-icon.active svg { fill: var(--text); stroke: var(--text); transform: scale(1.1); transition: transform 0.1s; }
+        .nav-avatar { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; overflow: hidden; background: var(--surface); }
+        .nav-avatar.active { border-color: var(--text); }
+        .nav-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Layout */
+        .container { max-width: 500px; margin: 0 auto; padding: 0; width: 100%; flex: 1; }
+        
+        /* Auth */
+        .auth-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; padding: 20px; padding-bottom: 0; }
+        .auth-box { width: 100%; max-width: 350px; text-align: center; border: 1px solid var(--border); padding: 40px 30px; border-radius: 12px; background: var(--bg); }
+        .input-group { margin-bottom: 12px; text-align: left; }
+        .input-group input { width: 100%; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; }
+        .input-group input:focus { border-color: var(--text-muted); }
+        .btn-primary { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 14px; }
+        .btn-primary:disabled { opacity: 0.4; }
+        .auth-switch { margin-top: 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+        .auth-switch span { color: var(--primary); cursor: pointer; font-weight: bold; }
+        
+        /* Feed Posts */
+        .feed-post { margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+        .post-header { display: flex; align-items: center; padding: 10px 12px; gap: 10px; }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--surface); display: flex; justify-content: center; align-items: center; font-weight: bold; color: var(--text-muted); overflow: hidden; font-size: 12px; border: 1px solid var(--border); }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .post-header .username { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+        .post-header .time { color: var(--text-muted); font-size: 12px; }
+        .post-media { width: 100%; max-height: 600px; object-fit: cover; background: #111; display: block; }
+        .post-actions { display: flex; justify-content: space-between; padding: 8px 12px; }
+        .action-left { display: flex; gap: 16px; }
+        .action-btn { background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; }
+        .action-btn svg { width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 1.5; transition: transform 0.2s; }
+        .action-btn.liked svg { fill: var(--danger); stroke: var(--danger); transform: scale(1.1); }
+        .post-info { padding: 0 12px 12px; }
+        .likes { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+        .caption { font-size: 14px; margin-bottom: 6px; line-height: 1.4; }
+        .caption strong { font-weight: 600; margin-right: 4px; }
+        .comments-toggle { color: var(--text-muted); font-size: 14px; cursor: pointer; margin-bottom: 6px; }
+        .comment { font-size: 14px; margin-bottom: 4px; line-height: 1.4; }
+        .comment strong { font-weight: 600; margin-right: 4px; }
+        .comment-input-area { display: flex; border-top: 1px solid var(--border); padding: 10px 12px; gap: 10px; align-items: center; }
+        .comment-input-area input { flex: 1; background: none; border: none; color: var(--text); outline: none; font-size: 14px; }
+        .comment-input-area button { background: none; border: none; color: var(--primary); font-weight: bold; cursor: pointer; font-size: 14px; }
+        
+        /* Reels */
+        .reels-wrapper { height: calc(100vh - 60px); overflow-y: scroll; scroll-snap-type: y mandatory; border-radius: 12px; margin: 10px; }
+        .reel { height: calc(100vh - 80px); scroll-snap-align: start; position: relative; display: flex; justify-content: center; align-items: center; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+        .reel video { width: 100%; height: 100%; object-fit: cover; }
+        .reel-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px; background: linear-gradient(transparent, rgba(0,0,0,0.9)); }
+        .reel-user { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: white; font-weight: 600; }
+        .reel-caption { color: white; font-size: 14px; margin-bottom: 10px; }
+        .reel-actions { position: absolute; right: 10px; bottom: 40px; display: flex; flex-direction: column; gap: 20px; align-items: center; color: white; }
+        .reel-action-btn { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: white; font-size: 12px; gap: 4px; }
+        .reel-action-btn svg { width: 28px; height: 28px; fill: none; stroke: white; stroke-width: 1.5; }
+        .reel-action-btn.liked svg { fill: var(--danger); stroke: var(--danger); }
+        
+        /* Messaging */
+        .msg-container { display: flex; height: calc(100vh - 60px); border-top: 1px solid var(--border); }
+        .msg-sidebar { width: 100%; overflow-y: auto; border-right: 1px solid var(--border); }
+        @media (min-width: 600px) { .msg-sidebar { width: 35%; } }
+        .msg-chat { flex: 1; display: flex; flex-direction: column; display: none; }
+        @media (min-width: 600px) { .msg-chat { display: flex; } }
+        .msg-chat.active { display: flex; position: fixed; top: 0; left: 0; right: 0; bottom: 60px; background: var(--bg); z-index: 999; }
+        @media (min-width: 600px) { .msg-chat.active { position: relative; top: 0; bottom: 0; } }
+        
+        .msg-header { padding: 15px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .msg-list { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 4px; }
+        .msg-bubble { max-width: 70%; padding: 10px 15px; border-radius: 22px; background: var(--surface); font-size: 14px; }
+        .msg-bubble.sent { align-self: flex-end; background: var(--primary); color: white; }
+        .msg-input-area { padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+        .msg-input-area input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 12px 15px; color: var(--text); outline: none; font-size: 14px; }
+        .msg-input-area button { background: none; border: none; color: var(--primary); cursor: pointer; font-weight: bold; font-size: 14px; }
+        .conversation-item { padding: 12px 15px; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+        .conversation-item:hover, .conversation-item.active { background: var(--surface); }
+        
+        /* Profile */
+        .profile-header { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+        .profile-top { display: flex; align-items: center; gap: 30px; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: var(--surface); overflow: hidden; border: 1px solid var(--border); display: flex; justify-content: center; align-items: center; font-size: 32px; color: var(--text-muted); flex-shrink: 0; }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-stats { display: flex; gap: 20px; font-size: 14px; }
+        .profile-stats div { text-align: center; }
+        .profile-stats strong { display: block; font-size: 18px; margin-bottom: 2px; }
+        .profile-info h2 { font-size: 20px; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+        .profile-info p { font-size: 14px; line-height: 1.4; }
+        .btn-secondary { width: 100%; padding: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+        
+        .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 20px; }
+        .profile-grid-item { aspect-ratio: 1; background: var(--surface); cursor: pointer; overflow: hidden; position: relative; }
+        .profile-grid-item img, .profile-grid-item video { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Admin */
+        .admin-panel { padding: 16px; }
+        .admin-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; border-radius: 12px; }
+        .user-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .btn-verify { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 14px; }
+        .btn-verify.yes { background: var(--primary); color: white; }
+        .btn-verify.no { background: var(--bg); color: white; border: 1px solid var(--border); }
+        
+        /* Search */
+        .search-view { padding: 16px; }
+        .search-input { width: 100%; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); margin-bottom: 16px; font-size: 14px; }
+        .search-result-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+        
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
+        .modal-box { background: var(--bg); border: 1px solid var(--border); padding: 20px; border-radius: 12px; width: 100%; max-width: 400px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; }
+        .modal-header h3 { font-size: 16px; }
+        .modal-close { background: none; border: none; color: var(--text); font-size: 24px; cursor: pointer; }
+        .modal-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: block; }
+        .modal-input { width: 100%; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); margin-bottom: 15px; font-size: 14px; }
+        .modal-upload-area { border: 1px dashed var(--border); padding: 20px; text-align: center; border-radius: 8px; cursor: pointer; margin-bottom: 15px; font-size: 14px; color: var(--text-muted); }
+        
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state p { margin-top: 10px; font-size: 14px; }
+        
+        .verified-badge { color: #3897f0; display: inline-flex; align-items: center; }
+        .verified-badge svg { width: 14px; height: 14px; fill: #3897f0; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Auth Screen -->
+        <div class="auth-screen" v-if="!currentUser">
+            <div class="auth-box">
+                <h1 class="logo" style="font-size: 42px; margin-bottom: 40px;">Penguin Gram</h1>
+                <div class="input-group">
+                    <input type="text" v-model="authUsername" placeholder="Username" @keyup.enter="auth">
+                </div>
+                <div class="input-group">
+                    <input type="password" v-model="authPassword" placeholder="Password" @keyup.enter="auth">
+                </div>
+                <button class="btn-primary" @click="auth">{{ isLogin ? 'Log In' : 'Sign Up' }}</button>
+            </div>
+            <div class="auth-switch">
+                {{ isLogin ? "Don't have an account?" : "Have an account?" }} 
+                <span @click="isLogin = !isLogin">{{ isLogin ? 'Sign Up' : 'Log In' }}</span>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <template v-if="currentUser">
+            <!-- Top Header -->
+            <header class="header" v-if="currentView !== 'messages' && currentView !== 'reels'">
+                <h1 class="logo" @click="currentView = 'home'">Penguin Gram</h1>
+                <button class="nav-icon" @click="openCreateModal('post')" style="padding: 5px;">
+                    <svg viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                </button>
+            </header>
+
+            <!-- Main Container -->
+            <div class="container">
+                
+                <!-- Home Feed -->
+                <div v-if="currentView === 'home'">
+                    <div v-if="feedPosts.length === 0" class="empty-state">
+                        <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+                        <h3>Welcome to Penguin Gram</h3>
+                        <p>No posts yet. Tap the + above to create your first post!</p>
+                    </div>
+                    <div v-else>
+                        <article class="feed-post" v-for="post in feedPosts" :key="post.id">
+                            <div class="post-header">
+                                <div class="avatar" @click="viewProfile(getUser(post.userId).username)">
+                                    <img v-if="getUser(post.userId).avatar" :src="getUser(post.userId).avatar">
+                                    <span v-else>{{ getUser(post.userId).username[0].toUpperCase() }}</span>
+                                </div>
+                                <div style="flex:1; display:flex; justify-content:space-between; align-items:center;">
+                                    <div class="username" @click="viewProfile(getUser(post.userId).username)">
+                                        {{ getUser(post.userId).username }}
+                                        <span v-if="getUser(post.userId).verified" class="verified-badge">
+                                            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                                        </span>
+                                    </div>
+                                    <span class="time">• {{ formatTime(post.timestamp) }}</span>
+                                </div>
+                            </div>
+                            <img :src="post.media" class="post-media">
+                            <div class="post-actions">
+                                <div class="action-left">
+                                    <button class="action-btn" :class="{liked: post.likes.includes(currentUser.id)}" @click="likePost(post)">
+                                        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                    </button>
+                                    <button class="action-btn">
+                                        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke-linejoin="round"/></svg>
+                                    </button>
+                                    <button class="action-btn">
+                                        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                    </button>
+                                </div>
+                                <button class="action-btn">
+                                    <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                </button>
+                            </div>
+                            <div class="post-info">
+                                <div class="likes">{{ post.likes.length }} likes</div>
+                                <div class="caption">
+                                    <strong @click="viewProfile(getUser(post.userId).username)">{{ getUser(post.userId).username }}</strong> {{ post.caption }}
+                                </div>
+                                <div v-if="post.comments.length > 0" class="comments-toggle" @click="post.showComments = !post.showComments">
+                                    View all {{ post.comments.length }} comments
+                                </div>
+                                <div v-if="post.showComments">
+                                    <div class="comment" v-for="c in post.comments" :key="c.id">
+                                        <strong>{{ getUser(c.userId).username }}</strong> {{ c.text }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="comment-input-area">
+                                <input type="text" v-model="post.newComment" placeholder="Add a comment...">
+                                <button @click="addComment(post)" v-if="post.newComment">Post</button>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div v-if="currentView === 'search'" class="search-view">
+                    <input type="text" v-model="searchQuery" class="search-input" placeholder="Search users...">
+                    <div v-if="searchQuery && searchResults.length === 0" class="empty-state" style="padding: 20px;">
+                        <p>No users found.</p>
+                    </div>
+                    <div v-for="user in searchResults" :key="user.id" class="search-result-item" @click="viewProfile(user.username)">
+                        <div class="avatar" style="width: 44px; height: 44px;">
+                            <img v-if="user.avatar" :src="user.avatar">
+                            <span v-else>{{ user.username[0].toUpperCase() }}</span>
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 4px;">
+                                {{ user.username }}
+                                <span v-if="user.verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reels -->
+                <div v-if="currentView === 'reels'">
+                    <div v-if="reels.length === 0" class="empty-state">
+                        <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+                        <h3>No Reels Yet</h3>
+                        <p>Tap the + at the top to upload a reel!</p>
+                    </div>
+                    <div class="reels-wrapper" v-else>
+                        <div class="reel" v-for="reel in reels" :key="reel.id">
+                            <video :src="reel.media" controls loop autoplay muted playsinline></video>
+                            <div class="reel-actions">
+                                <button class="reel-action-btn" :class="{liked: reel.likes.includes(currentUser.id)}" @click="likeReel(reel)">
+                                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                    {{ reel.likes.length }}
+                                </button>
+                            </div>
+                            <div class="reel-overlay">
+                                <div class="reel-user">
+                                    <div class="avatar"><img v-if="getUser(reel.userId).avatar" :src="getUser(reel.userId).avatar"><span v-else>{{ getUser(reel.userId).username[0].toUpperCase() }}</span></div>
+                                    {{ getUser(reel.userId).username }}
+                                    <span v-if="getUser(reel.userId).verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                                </div>
+                                <div class="reel-caption">{{ reel.caption }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                <div v-if="currentView === 'messages'" class="msg-container">
+                    <div class="msg-sidebar" :style="{display: activeChat && window.innerWidth < 600 ? 'none' : 'block'}">
+                        <div class="msg-header" style="font-size: 20px; justify-content: space-between;">
+                            <span>{{ currentUser.username }}</span>
+                            <button class="nav-icon" @click="openCreateModal('post')">
+                                <svg viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+                            </button>
+                        </div>
+                        <div v-if="conversations.length === 0" class="empty-state" style="padding: 30px;">
+                            <p>No conversations yet.</p>
+                            <p style="font-size: 12px; margin-top: 5px;">Search for a user and tap Message to start chatting.</p>
+                        </div>
+                        <div class="conversation-item" v-for="convo in conversations" :key="convo.id" :class="{active: activeChat === convo.id}" @click="setActiveChat(convo.id)">
+                            <div class="avatar" style="width: 56px; height: 56px;">
+                                <img v-if="getConvoUser(convo).avatar" :src="getConvoUser(convo).avatar">
+                                <span v-else>{{ getConvoUser(convo).username[0].toUpperCase() }}</span>
+                            </div>
+                            <div style="flex:1; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+                                <div style="font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 4px;">
+                                    {{ getConvoUser(convo).username }}
+                                    <span v-if="getConvoUser(convo).verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                                    {{ convo.messages.length > 0 ? convo.messages[convo.messages.length-1].text.substring(0, 30) : 'Say hi!' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="msg-chat" :class="{active: activeChat}">
+                        <div v-if="!activeChat" class="empty-state" style="display:flex; justify-content:center; align-items:center; height:100%;">
+                            <div>
+                                <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke-linejoin="round"/></svg>
+                                <p>Your Messages</p>
+                                <p style="font-size: 12px; margin-top: 5px;">Select a conversation to start chatting.</p>
+                            </div>
+                        </div>
+                        <template v-else>
+                            <div class="msg-header">
+                                <button class="nav-icon" @click="activeChat = null" style="margin-right: 5px;">
+                                    <svg viewBox="0 0 24 24"><path d="M19 12H5m7-7l-7 7 7 7" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                                <div class="avatar" style="width: 32px; height: 32px;">
+                                    <img v-if="getActiveChatUser().avatar" :src="getActiveChatUser().avatar">
+                                    <span v-else>{{ getActiveChatUser().username[0].toUpperCase() }}</span>
+                                </div>
+                                <span style="display: flex; align-items: center; gap: 4px;">
+                                    {{ getActiveChatUser().username }}
+                                    <span v-if="getActiveChatUser().verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                                </span>
+                            </div>
+                            <div class="msg-list" ref="msgList">
+                                <div v-for="msg in getActiveConversation().messages" :key="msg.id" 
+                                     :class="['msg-bubble', msg.userId === currentUser.id ? 'sent' : '']">
+                                    {{ msg.text }}
+                                </div>
+                            </div>
+                            <div class="msg-input-area">
+                                <input type="text" v-model="newMessage" placeholder="Message...">
+                                <button v-if="newMessage" @click="sendMessage">Send</button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Profile -->
+                <div v-if="currentView === 'profile' && viewingUser">
+                    <div class="profile-header">
+                        <div class="profile-top">
+                            <div class="profile-avatar">
+                                <img v-if="viewingUser.avatar" :src="viewingUser.avatar">
+                                <span v-else>{{ viewingUser.username[0].toUpperCase() }}</span>
+                            </div>
+                            <div style="flex:1;">
+                                <div style="display: flex; gap: 20px; margin-bottom: 15px;">
+                                    <div style="text-align: center;"><strong>{{ getUserPosts(viewingUser.id).length }}</strong><br><span style="font-size: 14px;">Posts</span></div>
+                                </div>
+                                <button v-if="viewingUser.id === currentUser.id" class="btn-secondary" @click="openEditProfile">Edit Profile</button>
+                                <button v-else class="btn-secondary" @click="startConversation(viewingUser.id)">Message</button>
+                            </div>
+                        </div>
+                        <div class="profile-info">
+                            <h2 style="display: flex; align-items: center; gap: 6px;">
+                                {{ viewingUser.username }}
+                                <span v-if="viewingUser.verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                            </h2>
+                            <p>{{ viewingUser.bio || 'No bio yet' }}</p>
+                        </div>
+                    </div>
+                    <div v-if="viewingUser.id === currentUser.id && currentUser.isAdmin" class="admin-panel">
+                        <div class="admin-card">
+                            <h3>🛡️ Admin Control Panel</h3>
+                            <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 13px;">Manage verified status for users.</p>
+                            <div v-if="users.filter(u => u.id !== currentUser.id).length === 0" style="color: var(--text-muted); font-size: 13px;">No other users registered.</div>
+                            <div class="user-row" v-for="user in users.filter(u => u.id !== currentUser.id)" :key="user.id">
+                                <span style="display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px;">
+                                    {{ user.username }}
+                                    <span v-if="user.verified" class="verified-badge"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span>
+                                </span>
+                                <button class="btn-verify" :class="{ 'yes': !user.verified, 'no': user.verified }" @click="toggleVerify(user.id)">
+                                    {{ user.verified ? 'Unverify' : 'Verify' }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="getUserPosts(viewingUser.id).length === 0" class="empty-state" style="padding: 40px;">
+                        <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        <h3>No Posts Yet</h3>
+                    </div>
+                    <div class="profile-grid" v-else>
+                        <div class="profile-grid-item" v-for="post in getUserPosts(viewingUser.id)" :key="post.id">
+                            <img :src="post.media">
+                        </div>
+                    </div>
+                    <div v-if="viewingUser.id === currentUser.id" style="padding: 20px;">
+                        <button class="btn-secondary" @click="logout">Logout</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bottom Navigation -->
+            <nav class="bottom-nav">
+                <button class="nav-icon" :class="{active: currentView === 'home'}" @click="currentView = 'home'">
+                    <svg viewBox="0 0 24 24"><path d="M22 23h-6.001a1 1 0 0 1-1-1v-5.455a2.997 2.997 0 1 0-5.993 0V22a1 1 0 0 1-1 1H2.999a1 1 0 0 1-1-1V11.543a1.002 1.002 0 0 1 .31-.724l8.5-8.484a1.003 1.003 0 0 1 1.38 0l8.5 8.484a1.002 1.002 0 0 1 .31.724V22a1 1 0 0 1-1 1Z"/></svg>
+                </button>
+                <button class="nav-icon" :class="{active: currentView === 'search'}" @click="currentView = 'search'">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" fill="none" stroke="white" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <button class="nav-icon" @click="openCreateModal('post')">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="white" stroke-width="2"/><line x1="12" y1="7" x2="12" y2="17" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <button class="nav-icon" :class="{active: currentView === 'reels'}" @click="currentView = 'reels'">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="white" stroke-width="2"/><polygon points="10 8 16 12 10 16 10 8" fill="white"/></svg>
+                </button>
+                <button class="nav-icon" :class="{active: currentView === 'messages'}" @click="currentView = 'messages'">
+                    <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="nav-avatar" :class="{active: currentView === 'profile'}" @click="viewProfile(currentUser.username)">
+                    <img v-if="currentUser.avatar" :src="currentUser.avatar">
+                    <span v-else style="display:flex; justify-content:center; align-items:center; width:100%; height:100%; font-weight:600; color:white;">{{ currentUser.username[0].toUpperCase() }}</span>
+                </button>
+            </nav>
+        </template>
+
+        <!-- Modals -->
+        <div class="modal-overlay" v-if="showCreateModal" @click.self="closeCreateModal">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3>Create New {{ createType === 'post' ? 'Post' : 'Reel' }}</h3>
+                    <button class="modal-close" @click="closeCreateModal">×</button>
+                </div>
+                <label class="modal-label">Media URL</label>
+                <input type="text" v-model="createMediaUrl" :placeholder="createType === 'post' ? 'Paste Image URL' : 'Paste Video URL'" class="modal-input">
+                
+                <div class="modal-upload-area" @click="$refs.fileInput.click()">
+                    <span v-if="!createMediaUrl">Or click to upload from device</span>
+                    <span v-else style="color: var(--primary);">Media selected!</span>
+                    <input type="file" ref="fileInput" style="display: none;" @change="handleFileUpload" :accept="createType === 'post' ? 'image/*' : 'video/*'">
+                </div>
+
+                <label class="modal-label">Caption</label>
+                <textarea v-model="createCaption" placeholder="Write a caption..." class="modal-input" style="min-height: 80px; resize: none; margin-bottom: 20px;"></textarea>
+                
+                <button class="btn-primary" @click="submitCreate" :disabled="!createMediaUrl" style="width: 100%;">Share</button>
+            </div>
+        </div>
+
+        <!-- Edit Profile Modal -->
+        <div class="modal-overlay" v-if="showEditProfile" @click.self="closeEditProfile">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3>Edit Profile</h3>
+                    <button class="modal-close" @click="closeEditProfile">×</button>
+                </div>
+                
+                <div style="display: flex; justify-content: center; margin-bottom: 20px;">
+                    <div class="profile-avatar" style="width: 80px; height: 80px; position: relative; cursor: pointer;" @click="$refs.avatarInput.click()">
+                        <img v-if="editAvatar" :src="editAvatar">
+                        <span v-else>{{ editUsername[0].toUpperCase() }}</span>
+                        <div style="position: absolute; bottom: 0; right: 0; background: var(--primary); border-radius: 50%; width: 24px; height: 24px; display: flex; justify-content: center; align-items: center; color: white; font-size: 16px;">+</div>
+                        <input type="file" ref="avatarInput" style="display: none;" @change="handleAvatarUpload" accept="image/*">
+                    </div>
+                </div>
+
+                <label class="modal-label">Username</label>
+                <input type="text" v-model="editUsername" class="modal-input">
+                
+                <label class="modal-label">Bio</label>
+                <textarea v-model="editBio" class="modal-input" style="min-height: 80px; resize: none; margin-bottom: 20px;" placeholder="Write a bio..."></textarea>
+                
+                <label class="modal-label">Avatar URL (optional)</label>
+                <input type="text" v-model="editAvatarUrl" class="modal-input" placeholder="Paste image link" @input="editAvatar = editAvatarUrl">
+                
+                <button class="btn-primary" @click="saveProfile" style="width: 100%;">Save</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, nextTick } = Vue;
+
+        const safeParse = (key, fallback) => {
+            try {
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : fallback;
+            } catch (e) { return fallback; }
+        };
+
+        createApp({
+            setup() {
+                const users = ref(safeParse('pg_users', []));
+                const posts = ref(safeParse('pg_posts', []));
+                const reels = ref(safeParse('pg_reels', []));
+                const conversations = ref(safeParse('pg_conversations', []));
+                const currentUser = ref(safeParse('pg_currentUser', null));
+
+                const currentView = ref('home');
+                const isLogin = ref(true);
+                const authUsername = ref('');
+                const authPassword = ref('');
+                
+                const searchQuery = ref('');
+                const searchResults = ref([]);
+                const viewingUser = ref(null);
+
+                const showCreateModal = ref(false);
+                const createType = ref('post');
+                const createMediaUrl = ref('');
+                const createCaption = ref('');
+                const fileInput = ref(null);
+
+                const showEditProfile = ref(false);
+                const editUsername = ref('');
+                const editBio = ref('');
+                const editAvatar = ref('');
+                const editAvatarUrl = ref('');
+                const avatarInput = ref(null);
+
+                const activeChat = ref(null);
+                const newMessage = ref('');
+                const msgList = ref(null);
+
+                let bc = null;
+                try {
+                    bc = new BroadcastChannel('penguin_gram_channel');
+                    bc.onmessage = (event) => {
+                        if (event.data.type === 'sync_state') {
+                            users.value = safeParse('pg_users', []);
+                            posts.value = safeParse('pg_posts', []);
+                            reels.value = safeParse('pg_reels', []);
+                            conversations.value = safeParse('pg_conversations', []);
+                            
+                            if (currentUser.value) {
+                                const updatedSelf = users.value.find(u => u.id === currentUser.value.id);
+                                if (updatedSelf) {
+                                    currentUser.value = updatedSelf;
+                                    localStorage.setItem('pg_currentUser', JSON.stringify(currentUser.value));
+                                }
+                            }
+                            if (activeChat.value) {
+                                nextTick(() => { if (msgList.value) msgList.value.scrollTop = msgList.value.scrollHeight; });
+                            }
+                        }
+                    };
+                } catch (e) { console.warn('BroadcastChannel not supported'); }
+                
+                const saveState = () => {
+                    try {
+                        localStorage.setItem('pg_users', JSON.stringify(users.value));
+                        localStorage.setItem('pg_posts', JSON.stringify(posts.value));
+                        localStorage.setItem('pg_reels', JSON.stringify(reels.value));
+                        localStorage.setItem('pg_conversations', JSON.stringify(conversations.value));
+                        if (bc) bc.postMessage({ type: 'sync_state' });
+                    } catch (e) { alert('Storage full.'); }
+                };
+
+                const auth = () => {
+                    if (!authUsername.value.trim() || !authPassword.value.trim()) return alert('Please fill all fields');
+                    
+                    const existingUser = users.value.find(u => u.username.toLowerCase() === authUsername.value.trim().toLowerCase());
+                    
+                    if (isLogin.value) {
+                        // LOGIN LOGIC
+                        if (!existingUser) return alert('User not found. Please sign up.');
+                        if (existingUser.password !== authPassword.value) return alert('Incorrect password.');
+                        
+                        currentUser.value = existingUser;
+                    } else {
+                        // SIGNUP LOGIC
+                        if (existingUser) return alert('Username already taken. Please choose another.');
+                        
+                        const newUser = {
+                            id: Date.now().toString(),
+                            username: authUsername.value.trim(),
+                            password: authPassword.value,
+                            verified: false,
+                            isAdmin: false,
+                            bio: '',
+                            avatar: ''
+                        };
+                        users.value.push(newUser);
+                        currentUser.value = newUser;
+                    }
+
+                    // Admin & Verified logic for "penguin"
+                    if (currentUser.value.username.toLowerCase() === 'penguin') {
+                        currentUser.value.isAdmin = true;
+                        currentUser.value.verified = true;
+                    }
+
+                    localStorage.setItem('pg_currentUser', JSON.stringify(currentUser.value));
+                    saveState();
+                    
+                    authUsername.value = '';
+                    authPassword.value = '';
+                    viewingUser.value = currentUser.value;
+                    currentView.value = 'home';
+                };
+
+                const logout = () => {
+                    currentUser.value = null;
+                    localStorage.removeItem('pg_currentUser');
+                    currentView.value = 'home';
+                    isLogin.value = true;
+                };
+
+                const getUser = (id) => users.value.find(u => u.id === id) || { username: 'unknown', verified: false };
+
+                const performSearch = () => {
+                    if (!searchQuery.value) { searchResults.value = []; return; }
+                    searchResults.value = users.value.filter(u => 
+                        u.username.toLowerCase().includes(searchQuery.value.toLowerCase()) && u.id !== currentUser.value.id
+                    );
+                };
+
+                const viewProfile = (username) => {
+                    const user = users.value.find(u => u.username === username);
+                    if (user) {
+                        viewingUser.value = user;
+                        currentView.value = 'profile';
+                        searchQuery.value = '';
+                        searchResults.value = [];
+                    }
+                };
+
+                const getUserPosts = (userId) => posts.value.filter(p => p.userId === userId).reverse();
+
+                // Create Modal
+                const openCreateModal = (type) => {
+                    createType.value = type;
+                    createMediaUrl.value = '';
+                    createCaption.value = '';
+                    showCreateModal.value = true;
+                };
+                const closeCreateModal = () => showCreateModal.value = false;
+
+                const handleFileUpload = (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => createMediaUrl.value = e.target.result;
+                    reader.readAsDataURL(file);
+                };
+
+                const submitCreate = () => {
+                    if (!createMediaUrl.value) return;
+                    const newItem = {
+                        id: Date.now().toString(),
+                        userId: currentUser.value.id,
+                        media: createMediaUrl.value,
+                        caption: createCaption.value,
+                        timestamp: Date.now(),
+                        likes: [],
+                        comments: []
+                    };
+                    if (createType.value === 'post') posts.value.push(newItem);
+                    else reels.value.push(newItem);
+                    saveState();
+                    closeCreateModal();
+                    currentView.value = createType.value === 'post' ? 'home' : 'reels';
+                };
+
+                // Engagement
+                const likePost = (post) => {
+                    const idx = post.likes.indexOf(currentUser.value.id);
+                    if (idx > -1) post.likes.splice(idx, 1); else post.likes.push(currentUser.value.id);
+                    saveState();
+                };
+                const addComment = (post) => {
+                    if (!post.newComment) return;
+                    post.comments.push({ id: Date.now().toString(), userId: currentUser.value.id, text: post.newComment });
+                    post.newComment = '';
+                    saveState();
+                };
+                const likeReel = (reel) => {
+                    const idx = reel.likes.indexOf(currentUser.value.id);
+                    if (idx > -1) reel.likes.splice(idx, 1); else reel.likes.push(currentUser.value.id);
+                    saveState();
+                };
+
+                // Messaging
+                const setActiveChat = (id) => activeChat.value = id;
+                const startConversation = (userId) => {
+                    let convo = conversations.value.find(c => c.participants.includes(currentUser.value.id) && c.participants.includes(userId));
+                    if (!convo) {
+                        convo = { id: Date.now().toString(), participants: [currentUser.value.id, userId], messages: [] };
+                        conversations.value.push(convo);
+                        saveState();
+                    }
+                    activeChat.value = convo.id;
+                    currentView.value = 'messages';
+                };
+                const getActiveConversation = () => conversations.value.find(c => c.id === activeChat.value);
+                const getActiveChatUser = () => {
+                    const convo = getActiveConversation();
+                    if (!convo) return { username: 'Unknown', verified: false, avatar: '' };
+                    const otherId = convo.participants.find(id => id !== currentUser.value.id);
+                    return getUser(otherId);
+                };
+                const getConvoUser = (convo) => {
+                    const otherId = convo.participants.find(id => id !== currentUser.value.id);
+                    return getUser(otherId);
+                };
+                const sendMessage = () => {
+                    if (!newMessage.value.trim()) return;
+                    const convo = getActiveConversation();
+                    if (!convo) return;
+                    convo.messages.push({ id: Date.now().toString(), userId: currentUser.value.id, text: newMessage.value, timestamp: Date.now() });
+                    newMessage.value = '';
+                    saveState();
+                    nextTick(() => { if (msgList.value) msgList.value.scrollTop = msgList.value.scrollHeight; });
+                };
+
+                // Admin
+                const toggleVerify = (userId) => {
+                    const user = users.value.find(u => u.id === userId);
+                    if (user) { user.verified = !user.verified; saveState(); }
+                };
+
+                // Profile Edit
+                const openEditProfile = () => {
+                    editUsername.value = currentUser.value.username;
+                    editBio.value = currentUser.value.bio || '';
+                    editAvatar.value = currentUser.value.avatar || '';
+                    editAvatarUrl.value = '';
+                    showEditProfile.value = true;
+                };
+                const closeEditProfile = () => showEditProfile.value = false;
+                const handleAvatarUpload = (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => { editAvatar.value = e.target.result; editAvatarUrl.value = ''; };
+                    reader.readAsDataURL(file);
+                };
+                const saveProfile = () => {
+                    if (!editUsername.value.trim()) return alert('Username cannot be empty');
+                    const conflict = users.value.find(u => u.id !== currentUser.value.id && u.username.toLowerCase() === editUsername.value.trim().toLowerCase());
+                    if (conflict) return alert('Username already taken');
+                    
+                    currentUser.value.username = editUsername.value.trim();
+                    currentUser.value.bio = editBio.value;
+                    currentUser.value.avatar = editAvatar.value;
+                    
+                    const idx = users.value.findIndex(u => u.id === currentUser.value.id);
+                    if (idx !== -1) users.value[idx] = currentUser.value;
+                    
+                    localStorage.setItem('pg_currentUser', JSON.stringify(currentUser.value));
+                    saveState();
+                    viewingUser.value = currentUser.value;
+                    closeEditProfile();
+                };
+
+                // Utilities
+                const formatTime = (ts) => {
+                    const diff = Math.floor((Date.now() - ts) / 1000);
+                    if (diff < 60) return 'JUST NOW';
+                    if (diff < 3600) return Math.floor(diff/60) + 'M AGO';
+                    if (diff < 86400) return Math.floor(diff/3600) + 'H AGO';
+                    return Math.floor(diff/86400) + 'D AGO';
+                };
+
+                const feedPosts = computed(() => [...posts.value].reverse());
+
+                onMounted(() => {
+                    if (currentUser.value) {
+                        viewingUser.value = currentUser.value;
+                        if (currentUser.value.username.toLowerCase() === 'penguin') {
+                            currentUser.value.isAdmin = true;
+                            currentUser.value.verified = true;
+                            localStorage.setItem('pg_currentUser', JSON.stringify(currentUser.value));
+                            const u = users.value.find(x => x.id === currentUser.value.id);
+                            if(u) { u.isAdmin = true; u.verified = true; saveState(); }
+                        }
+                    }
+                });
+
+                return {
+                    users, posts, reels, conversations, currentUser, currentView,
+                    isLogin, authUsername, authPassword, auth, logout,
+                    searchQuery, searchResults, performSearch, viewProfile, viewingUser,
+                    showCreateModal, createType, createMediaUrl, createCaption,
+                    openCreateModal, closeCreateModal, handleFileUpload, submitCreate, fileInput,
+                    showEditProfile, editUsername, editBio, editAvatar, editAvatarUrl, avatarInput,
+                    openEditProfile, closeEditProfile, handleAvatarUpload, saveProfile,
+                    activeChat, setActiveChat, newMessage, msgList, startConversation, getActiveConversation, getActiveChatUser, getConvoUser, sendMessage,
+                    getUser, getUserPosts, feedPosts,
+                    likePost, addComment, likeReel,
+                    toggleVerify, formatTime, window
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
